@@ -286,7 +286,8 @@ Usage: pnpm eval [<benchmark>] [options]
   --strategy <ids>        comma-separated strategy ids
   --template <ids>        comma-separated field template ids (templates benchmark)
   --type-template <ids>   comma-separated type template ids (type-templates benchmark)
-  --model <ids>           comma-separated model ids (models benchmark)
+  --model <ids>           comma-separated model ids (models benchmark); for strategies,
+                          one embedding model to use instead of ${DEFAULT_MODEL_ID}
   --category <ids>        comma-separated category ids
   --query <ids>           comma-separated query ids
   --concurrency, -j <N>   worker thread count (default: floor(os.cpus().length / 2) - 1; agent default: 4)
@@ -324,9 +325,10 @@ function resolveDefaultSetup(
     models: ModelDef[],
     templates: TemplateDef[],
     typeTemplates: TypeTemplateDef[],
+    modelId: string = DEFAULT_MODEL_ID,
 ): EmbeddingSetup {
-    const model = models.find((m) => m.id === DEFAULT_MODEL_ID);
-    if (!model) throw new Error(`Default model '${DEFAULT_MODEL_ID}' not found in src/models/`);
+    const model = models.find((m) => m.id === modelId);
+    if (!model) throw new Error(`Model '${modelId}' not found in src/models/`);
     const template = templates.find((t) => t.id === DEFAULT_TEMPLATE_ID);
     if (!template)
         throw new Error(`Default template '${DEFAULT_TEMPLATE_ID}' not found in src/templates/`);
@@ -436,8 +438,12 @@ async function main(): Promise<void> {
         return;
     }
 
-    // strategies benchmark.
-    const setup = resolveDefaultSetup(models, templates, typeTemplates);
+    // strategies benchmark. --model swaps the fixed embedding model so the board can be
+    // reproduced with a self-hosted sidecar model when there is no OpenAI key.
+    if (args.modelIds && args.modelIds.size !== 1)
+        throw new Error('strategies takes one --model (the fixed embedding model).');
+    const embedModelId = args.modelIds ? [...args.modelIds][0]! : DEFAULT_MODEL_ID;
+    const setup = resolveDefaultSetup(models, templates, typeTemplates, embedModelId);
 
     const useSchemas = args.schemaIds ? schemas.filter((s) => args.schemaIds!.has(s.id)) : schemas;
     const useStrategies = args.strategyIds
@@ -481,7 +487,11 @@ async function main(): Promise<void> {
     });
 
     const here = fileURLToPath(new URL('.', import.meta.url));
-    const outDir = join(here, '..', '..', 'runs', 'current', args.benchmark);
+    // Scores from another embedding model are not comparable to the openai-3-small
+    // board, so they get their own directory instead of overwriting it.
+    const outName =
+        embedModelId === DEFAULT_MODEL_ID ? args.benchmark : `${args.benchmark}-${embedModelId}`;
+    const outDir = join(here, '..', '..', 'runs', 'current', outName);
     const { jsonPath, mdPath } = await writeStrategiesReport(report, outDir);
 
     console.log(`\nWrote:`);

@@ -56,9 +56,11 @@ def embed(req: EmbedRequest) -> EmbedResponse:
         )
     if not req.texts:
         return EmbedResponse(vectors=[], dim=dim)
+    # Plain models (all-MiniLM-L6-v2 and most of sentence-transformers' catalogue)
+    # define no query/document prompts, and encode() raises on an unknown prompt_name.
     vecs = model.encode(
         req.texts,
-        prompt_name=req.kind,
+        prompt_name=req.kind if req.kind in model.prompts else None,
         convert_to_numpy=True,
         normalize_embeddings=False,
     )

@@ -1,0 +1,9 @@
+{
+    "id": "minilm-l6",
+    "name": "all-MiniLM-L6-v2",
+    "description": "Small CPU-friendly sentence-transformers model with no query/document prompts. Served by the embed-server sidecar; useful for running the suite without an OpenAI key.",
+    "provider": "http",
+    "modelName": "sentence-transformers/all-MiniLM-L6-v2",
+    "dims": 384,
+    "endpoint": "http://127.0.0.1:8767/embed"
+}
