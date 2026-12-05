@@ -670,7 +670,9 @@ async function runModels(
     const typeTemplate = resolveDefaultTypeTemplate(typeTemplates);
 
     const useSchemas = args.schemaIds ? schemas.filter((s) => args.schemaIds!.has(s.id)) : schemas;
-    const useModels = args.modelIds ? models.filter((m) => args.modelIds!.has(m.id)) : models;
+    const useModels = args.modelIds
+        ? models.filter((m) => args.modelIds!.has(m.id))
+        : models.filter((m) => !m.optIn);
     const useCategories = args.categoryIds
         ? categories.filter((c) => args.categoryIds!.has(c.id))
         : categories;

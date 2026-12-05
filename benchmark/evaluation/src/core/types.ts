@@ -313,6 +313,9 @@ export interface ModelDef {
     endpoint?: string;
     /** SHA256 of the model's meta.json, used by the result cache for invalidation. */
     sourceHash?: string;
+    /** Left out of `pnpm eval models` unless named with --model, so adding a model that
+     *  needs its own sidecar does not break the default comparison. */
+    optIn?: boolean;
 }
 
 // ─── Agent (chat) models — the LLM-in-the-loop benchmark axis ──────────────
