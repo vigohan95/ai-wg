@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import type {
     CategoryMeta,
@@ -120,7 +120,9 @@ export async function loadStrategies(): Promise<StrategyDef[]> {
         }>(join(dir, 'meta.json'));
         // Dynamic import of the strategy entry point. Each strategy is fully
         // self-contained; the framework just expects an exported `run`.
-        const mod = (await import(join(dir, 'index.ts'))) as { run: StrategyDef['run'] };
+        const mod = (await import(pathToFileURL(join(dir, 'index.ts')).href)) as {
+            run: StrategyDef['run'];
+        };
         if (typeof mod.run !== 'function') {
             throw new Error(`Strategy ${name} must export a 'run' function`);
         }
@@ -159,7 +161,9 @@ export async function loadTemplates(): Promise<TemplateDef[]> {
         const dir = join(root, name);
         if (!(await isDir(dir))) continue;
         const meta = await readJson<TemplateMeta>(join(dir, 'meta.json'));
-        const mod = (await import(join(dir, 'index.ts'))) as { render: TemplateDef['render'] };
+        const mod = (await import(pathToFileURL(join(dir, 'index.ts')).href)) as {
+            render: TemplateDef['render'];
+        };
         if (typeof mod.render !== 'function') {
             throw new Error(`Template ${name} must export a 'render' function`);
         }
@@ -196,7 +200,9 @@ export async function loadTypeTemplates(): Promise<TypeTemplateDef[]> {
         const dir = join(root, name);
         if (!(await isDir(dir))) continue;
         const meta = await readJson<TypeTemplateMeta>(join(dir, 'meta.json'));
-        const mod = (await import(join(dir, 'index.ts'))) as { render: TypeTemplateDef['render'] };
+        const mod = (await import(pathToFileURL(join(dir, 'index.ts')).href)) as {
+            render: TypeTemplateDef['render'];
+        };
         if (typeof mod.render !== 'function') {
             throw new Error(`Type template ${name} must export a 'render' function`);
         }
@@ -251,7 +257,7 @@ export async function loadAgentPrompts(): Promise<AgentPromptDef[]> {
         const meta = await readJson<{ id: string; name: string; description: string }>(
             join(dir, 'meta.json'),
         );
-        const mod = (await import(join(dir, 'index.ts'))) as {
+        const mod = (await import(pathToFileURL(join(dir, 'index.ts')).href)) as {
             buildSystem: AgentPromptDef['buildSystem'];
             searchToolDescription: string;
             executeToolDescription: string;
